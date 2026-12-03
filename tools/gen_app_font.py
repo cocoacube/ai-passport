@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate assets/fonts/app_font_20.c: an LVGL 9 bitmap subset of the UI text.
 
-Collects every non-ASCII character in main/main.c and main/pomodoro_core.c
+Collects every non-ASCII character in main/app.c
 string literals plus printable ASCII, so changed wording only needs a re-run:
 
     python3 tools/gen_app_font.py /path/to/NotoSansSC-Regular.otf
@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 SIZE = 20
 NAME = "app_font_20"
-SOURCES = ("main/main.c", "main/pomodoro_core.c")
+SOURCES = ("main/app.c",)
 
 
 def ui_characters() -> list[str]:
