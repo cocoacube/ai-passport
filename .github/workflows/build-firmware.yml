@@ -78,6 +78,7 @@ jobs:
           name: ${{ steps.artifact_name.outputs.name }}
           path: build/FoloToy-AI-Passport-full.bin
           if-no-files-found: error
+          retention-days: ${{ inputs.job_id && 1 || 0 }}   # Yoooov builds are fetched within minutes; 0 = repo default
 
       - name: Upload compiler errors
         if: failure()
@@ -86,6 +87,7 @@ jobs:
           name: ${{ steps.artifact_name.outputs.name }}-errors
           path: build/errors.txt
           if-no-files-found: ignore
+          retention-days: ${{ inputs.job_id && 1 || 0 }}   # Yoooov builds are fetched within minutes; 0 = repo default
 
   # Screenshots of the submitted tool. They never hold back the firmware.
   preview:
@@ -127,6 +129,7 @@ jobs:
           name: passport-app-${{ inputs.job_id }}-preview
           path: preview-out/shot-*.png
           if-no-files-found: error
+          retention-days: ${{ inputs.job_id && 1 || 0 }}   # Yoooov builds are fetched within minutes; 0 = repo default
 
   release:
     if: github.ref_type == 'tag'
