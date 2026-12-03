@@ -15,6 +15,8 @@
 - 添加字库前评估 Flash 与内部 RAM 影响；ESP32-C3 无 PSRAM。
 - 不提交许可不允许分发的字库。
 
+`fonts/app_font_20.c` 是 Noto Sans SC Regular 的 20 px、4 bpp LVGL 子集，只含可打印 ASCII 和界面文案用字。许可为 SIL OFL（[`fonts/OFL.txt`](fonts/OFL.txt)）；文案变化后运行 `python3 tools/gen_app_font.py <NotoSansSC-Regular.otf>` 重新生成。
+
 ## 图片（images）
 
 可复用的源图与生成的显示资产放在 `images/`。

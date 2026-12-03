@@ -17,6 +17,8 @@ Store reusable font files and generated font sources in `fonts/`.
 - Check Flash and internal-RAM impact before adding a font; the ESP32-C3 has no PSRAM.
 - Do not commit fonts whose license does not permit redistribution.
 
+`fonts/app_font_20.c` is a 20 px, 4 bpp LVGL subset of Noto Sans SC Regular holding only printable ASCII and the UI wording. It is licensed under the SIL OFL ([`fonts/OFL.txt`](fonts/OFL.txt)) and regenerated with `python3 tools/gen_app_font.py <NotoSansSC-Regular.otf>` whenever the wording changes.
+
 ## Images
 
 Store reusable source images and generated display assets in `images/`.
