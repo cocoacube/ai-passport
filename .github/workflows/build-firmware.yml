@@ -5,12 +5,23 @@ on:
     tags:
       - "**"
   workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Yoooov build id (hex); names the run and the artifact"
+        type: string
+        default: ""
+      app_b64:
+        description: "main/app.c, gzip then base64; empty builds the branch as it is"
+        type: string
+        default: ""
+
+run-name: ${{ inputs.job_id && format('passport-app-{0}', inputs.job_id) || 'Build firmware' }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.ref }}-${{ inputs.job_id }}
   cancel-in-progress: true
 
 jobs:
@@ -20,6 +31,20 @@ jobs:
       artifact_name: ${{ steps.artifact_name.outputs.name }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      # Inputs only ever reach the shell as environment variables, never as script text.
+      - name: Put the submitted app.c in place
+        if: inputs.app_b64 != ''
+        env:
+          APP_B64: ${{ inputs.app_b64 }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          [[ "${JOB_ID}" =~ ^[0-9a-f]{32}$ ]] || { echo "invalid job_id"; exit 1; }
+          printf '%s' "${APP_B64}" | base64 -d | gunzip | head -c 200000 > main/app.c
+          python3 -m pip install --quiet --break-system-packages 'pillow==11.3.0'
+          python3 tools/gen_app_font.py assets/fonts/NotoSansSC-Regular.otf
 
       - name: Restore ccache
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
@@ -38,11 +63,14 @@ jobs:
           extra_docker_args: >-
             -e CCACHE_DIR=/app/${{ github.repository }}/.ccache
             -e IDF_CCACHE_ENABLE=1
-          command: ./tools/validate.sh --firmware
+          command: ./tools/build_app.sh
 
       - name: Set artifact name
         id: artifact_name
-        run: echo "name=passport-${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
+        if: always()
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+        run: echo "name=passport-${JOB_ID:+app-}${JOB_ID:-${GITHUB_REF_NAME//\//-}}" >> "$GITHUB_OUTPUT"
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -50,6 +78,14 @@ jobs:
           name: ${{ steps.artifact_name.outputs.name }}
           path: build/FoloToy-AI-Passport-full.bin
           if-no-files-found: error
+
+      - name: Upload compiler errors
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ${{ steps.artifact_name.outputs.name }}-errors
+          path: build/errors.txt
+          if-no-files-found: ignore
 
   release:
     if: github.ref_type == 'tag'
