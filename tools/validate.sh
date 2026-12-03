@@ -147,7 +147,13 @@ run_firmware_checks() (
         return 1
     fi
 
-    validation_build_dir="$(mktemp -d /tmp/ai-passport-firmware.XXXXXX)"
+    # CI sets a fixed directory: the path is part of every compiler command, so a random one defeats ccache.
+    if [[ -n "${FIRMWARE_BUILD_DIR:-}" ]]; then
+        validation_build_dir="${FIRMWARE_BUILD_DIR}"
+        mkdir -- "${validation_build_dir}"
+    else
+        validation_build_dir="$(mktemp -d /tmp/ai-passport-firmware.XXXXXX)"
+    fi
     trap 'case "${validation_build_dir}" in /tmp/ai-passport-firmware.*) rm -rf -- "${validation_build_dir}" ;; esac' EXIT
 
     SDKCONFIG_DEFAULTS="${repo_root}/sdkconfig.defaults" \
